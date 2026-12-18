@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'new_year_menu' => 'New Year’s Eve menu',
+    'pieces' => 'pieces',
     'brand' => 'Umami Sushi & Food',
     'nav' => [
         'label' => 'Main navigation',

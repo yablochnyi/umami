@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'new_year_menu' => 'Menu sylwestrowe',
+    'pieces' => 'szt.',
     'brand' => 'Umami Sushi & Food',
     'nav' => [
         'label' => 'Główna nawigacja',

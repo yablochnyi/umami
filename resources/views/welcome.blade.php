@@ -45,6 +45,21 @@
             </div>
         </section>
 
+        <section id="new-year-menu" class="section festive-menu" aria-labelledby="festive-title">
+            <h2 id="festive-title">{{ __('site.new_year_menu') }}</h2>
+            <div class="festive-posters">
+                @foreach([['Set 1', 34, 219], ['Set 2', 56, 359], ['Set Vege', 32, 129]] as [$name, $pieces, $price])
+                    <a href="/assets/umami/newyear/set-{{ $loop->iteration }}.webp" aria-haspopup="dialog">
+                        <img src="/assets/umami/newyear/set-{{ $loop->iteration }}.webp" width="1080" height="1920"
+                             loading="lazy" decoding="async" alt="{{ $name }} — {{ $pieces }} {{ __('site.pieces') }}, {{ $price }} zł">
+                    </a>
+                @endforeach
+            </div>
+            <dialog class="festive-viewer" aria-label="{{ __('site.new_year_menu') }}">
+                <form method="dialog"><button aria-label="{{ $copy['close'] }}">×</button></form>
+            </dialog>
+        </section>
+
         <section id="bestsellers" class="section">
             <div class="section-head">
                 <h2>{{ $copy['bestsellersTitle'] }}</h2>

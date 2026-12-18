@@ -576,3 +576,28 @@ document.getElementById('galleryNext')?.addEventListener('click', (event) => {
     setSlide(activeSlide + 1);
 });
 setSlide(0);
+
+const festiveViewer = document.querySelector('.festive-viewer');
+if (festiveViewer?.showModal) {
+    document.querySelectorAll('.festive-posters a').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const poster = link.querySelector('img').cloneNode();
+            poster.loading = 'eager';
+            festiveViewer.append(poster);
+            festiveViewer.showModal();
+        });
+    });
+    festiveViewer.addEventListener('click', (event) => {
+        if (event.target === festiveViewer) festiveViewer.close();
+        if (event.target.tagName !== 'IMG') return;
+        const poster = event.target;
+        const x = event.offsetX / poster.clientWidth;
+        const y = event.offsetY / poster.clientHeight;
+        poster.classList.toggle('expanded');
+        festiveViewer.scrollLeft = x * poster.clientWidth - festiveViewer.clientWidth / 2;
+        festiveViewer.scrollTop = y * poster.clientHeight - festiveViewer.clientHeight / 2;
+    });
+    festiveViewer.addEventListener('close', () => festiveViewer.querySelector('img')?.remove());
+}
