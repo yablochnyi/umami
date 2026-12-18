@@ -58,9 +58,17 @@ class GoOrderMenuSyncTest extends TestCase
         $item = MenuItem::first();
         $item->update(['name' => ['pl' => 'Our custom name', 'en' => 'Our translation'], 'description' => ['pl' => 'Our copy'], 'price' => '39 zł', 'slug' => 'custom-slug', 'image' => 'own.jpg', 'is_active' => false, 'sort_order' => 71, 'seo_title' => ['pl' => 'SEO'], 'schedule_enabled' => true, 'schedule_hours' => [['days' => [1], 'from' => '13:00', 'to' => '14:00']]]);
         $before = $item->fresh()->getRawOriginal();
-        $this->assertSame(0, $this->sync()['items_created']);
+        $catalog = $this->catalog();
+        $catalog['items'][0]['price']['amount'] = 49.90;
+        $this->assertSame(1, $this->sync($catalog, dryRun: true)['prices_updated']);
+        $this->assertSame('39 zł', $item->fresh()->price);
+        $stats = $this->sync($catalog);
+        $this->assertSame(0, $stats['items_created']);
+        $this->assertSame(1, $stats['prices_updated']);
+        $this->assertSame('49,9 zł', $item->fresh()->price);
+        $this->assertSame(0, $this->sync($catalog)['prices_updated']);
         $after = $item->fresh()->getRawOriginal();
-        foreach (['name', 'description', 'price', 'slug', 'image', 'is_active', 'sort_order', 'seo_title', 'schedule_enabled', 'schedule_hours', 'menu_category_id'] as $field) {
+        foreach (['name', 'description', 'slug', 'image', 'is_active', 'sort_order', 'seo_title', 'schedule_enabled', 'schedule_hours', 'menu_category_id'] as $field) {
             $this->assertSame($before[$field], $after[$field], $field);
         }
         $this->assertDatabaseCount('menu_items', 1);

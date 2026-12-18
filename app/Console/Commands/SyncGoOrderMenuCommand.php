@@ -13,7 +13,7 @@ class SyncGoOrderMenuCommand extends Command
 {
     protected $signature = 'goorder:sync-menu {--dry-run} {--allow-large-removal : Allow a reviewed removal of more than 25% of items}';
 
-    protected $description = 'Import new storefront dishes; preserve existing content; sync publication and availability';
+    protected $description = 'Import new storefront dishes; preserve existing content; sync prices, publication and availability';
 
     public function handle(GoOrderClient $client, GoOrderMenuSynchronizer $synchronizer, GoPosClient $pos): int
     {
@@ -31,7 +31,7 @@ class SyncGoOrderMenuCommand extends Command
             $posGroups = $needsPosRouting ? $pos->list('/api/v3/'.$pos->organizationId().'/modifier_groups', ['include' => 'options']) : [];
             $stats = $synchronizer->sync($data, $posItems, (bool) $this->option('dry-run'), (bool) $this->option('allow-large-removal'), $posGroups);
             $this->table(['Metric', 'Count'], collect($stats)->map(fn ($count, $name) => [$name, $count])->values()->all());
-            $this->info($this->option('dry-run') ? 'Dry run: no menu changes saved.' : 'GoOrder storefront synchronized. Existing content and prices preserved.');
+            $this->info($this->option('dry-run') ? 'Dry run: no menu changes saved.' : 'GoOrder storefront synchronized. Prices synchronized and editorial content preserved.');
             Log::info('GoOrder menu sync completed', ['dry_run' => (bool) $this->option('dry-run'), 'stats' => $stats]);
 
             return self::SUCCESS;

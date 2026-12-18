@@ -16,7 +16,7 @@ class GoOrderMenuSynchronizer
     {
         $catalog = app(GoOrderCatalog::class)->parse($data);
         $posByReference = collect($posItems)->keyBy('joint_id');
-        $stats = ['categories_created' => 0, 'items_created' => 0, 'existing_preserved' => 0, 'items_unpublished' => 0, 'categories_unpublished' => 0];
+        $stats = ['categories_created' => 0, 'items_created' => 0, 'existing_matched' => 0, 'prices_updated' => 0, 'items_unpublished' => 0, 'categories_unpublished' => 0];
         DB::beginTransaction();
         try {
             $local = MenuItem::all();
@@ -64,6 +64,7 @@ class GoOrderMenuSynchronizer
                     }
                     $item = $matches->first();
                     $published = $section['published'] && $remote['status'] === 'ENABLED';
+                    $price = rtrim(rtrim(number_format((float) $remote['price']['amount'], 2, ',', ''), '0'), ',').' zł';
                     if (! $item) {
                         if (! $published) {
                             continue;
@@ -78,7 +79,7 @@ class GoOrderMenuSynchronizer
                             'name' => $this->translations($remote, 'name'),
                             'description' => $this->translations($remote, 'description'),
                             'slug' => $this->slug(MenuItem::class, $remote['name']),
-                            'price' => rtrim(rtrim(number_format((float) $remote['price']['amount'], 2, ',', ''), '0'), ',').' zł',
+                            'price' => $price,
                             'source_image' => $remote['image_link']['default'] ?? null,
                             'is_active' => true, 'sort_order' => $row['position'],
                             'gopos_id' => $pos['id'] ?? null, 'gopos_joint_id' => $pos['joint_id'] ?? null,
@@ -89,9 +90,13 @@ class GoOrderMenuSynchronizer
                         $newItems[] = $item;
                         $stats['items_created']++;
                     } elseif (! in_array($item->id, $seenItems, true)) {
-                        $stats['existing_preserved']++;
+                        $stats['existing_matched']++;
+                        if ($item->price !== $price) {
+                            $stats['prices_updated']++;
+                        }
                     }
                     $item->update([
+                        'price' => $price,
                         'goorder_id' => $remote['id'], 'goorder_reference_id' => $remote['reference_id'],
                         'goorder_published' => $published, 'goorder_synced_at' => now(),
                         'goorder_rules' => $row['rules'],
