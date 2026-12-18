@@ -25,7 +25,9 @@ class GoOrderMenuSynchronizer
             $seenItems = [];
             $seenCategories = [];
             $newItems = [];
-            foreach ($catalog as $section) {
+            // GoOrder may list one dish in several sections, in arbitrary API order.
+            $assigned = [];
+            foreach (collect($catalog)->sortBy([['published', 'desc'], ['position', 'asc'], ['category.id', 'asc']]) as $section) {
                 $remoteCategory = $section['category'];
                 $category = $categories->firstWhere('goorder_reference_id', $remoteCategory['reference_id']);
                 if (! $category) {
@@ -54,6 +56,9 @@ class GoOrderMenuSynchronizer
                 }
                 foreach ($section['items'] as $row) {
                     $remote = $row['item'];
+                    if (isset($assigned[$remote['reference_id']])) {
+                        continue;
+                    }
                     $matches = $local->filter(fn ($i) => $i->goorder_reference_id === $remote['reference_id']
                         || (! $i->goorder_reference_id && $i->gopos_joint_id === $remote['reference_id']));
                     if ($matches->isEmpty()) {
@@ -95,7 +100,9 @@ class GoOrderMenuSynchronizer
                             $stats['prices_updated']++;
                         }
                     }
+                    $assigned[$remote['reference_id']] = true;
                     $item->update([
+                        'menu_category_id' => $category->id,
                         'price' => $price,
                         'goorder_id' => $remote['id'], 'goorder_reference_id' => $remote['reference_id'],
                         'goorder_published' => $published, 'goorder_synced_at' => now(),

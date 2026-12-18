@@ -75,6 +75,26 @@ class GoOrderMenuSyncTest extends TestCase
         $this->assertDatabaseCount('menu_categories', 1);
     }
 
+    public function test_dish_moves_to_first_published_section_regardless_of_api_order(): void
+    {
+        $this->sync();
+        $item = MenuItem::firstOrFail();
+        $catalog = $this->catalog();
+        $catalog['categories'][] = array_replace($catalog['categories'][0], [
+            'id' => 38, 'reference_id' => 'ramen', 'name' => 'Ramen',
+        ]);
+        $catalog['menus'][0]['categories'][] = ['category_id' => 38, 'position' => 3];
+        $this->sync($catalog);
+        $this->assertSame('ramen', $item->fresh()->category->goorder_reference_id);
+        $catalog['menus'][0]['categories'] = array_reverse($catalog['menus'][0]['categories']);
+        $this->sync($catalog);
+        $this->assertSame('ramen', $item->fresh()->category->goorder_reference_id);
+        $catalog['categories'][1]['status'] = 'DISABLED';
+        $this->sync($catalog);
+        $this->assertSame('lunch-category', $item->fresh()->category->goorder_reference_id);
+        $this->assertDatabaseCount('menu_items', 1);
+    }
+
     public function test_dry_run_rolls_back_categories_items_and_flags(): void
     {
         $this->assertSame(1, $this->sync(dryRun: true)['items_created']);
