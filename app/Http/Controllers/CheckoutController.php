@@ -44,6 +44,7 @@ class CheckoutController extends Controller
         }
 
         return view('checkout', [
+            'preorderSlot' => app(MenuAvailability::class)->preorderSlot(),
             'locale' => $locale,
             'copy' => $copy,
             'settings' => $settings,

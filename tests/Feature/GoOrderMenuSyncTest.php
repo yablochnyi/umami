@@ -226,6 +226,28 @@ class GoOrderMenuSyncTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
+    public function test_preorders_preview_only_the_next_service_without_allowing_early_asap(): void
+    {
+        $this->sync();
+        $id = MenuItem::firstOrFail()->id;
+        $availability = app(MenuAvailability::class);
+        foreach ([
+            '24 11:30' => '2026-12-24',
+            '24 19:30' => '2026-12-25',
+            '25 10:00' => '2026-12-25',
+        ] as $time => $day) {
+            $this->travelTo(CarbonImmutable::parse('2026-12-'.$time, 'Europe/Warsaw'));
+            $this->getJson('/api/menu-availability')->assertJsonPath("items.$id.available", true);
+            $this->getJson('/api/menu-availability?type=PICK_UP')->assertJsonPath("items.$id.available", false);
+            $this->get('/koszyk')->assertOk()->assertSee('name="scheduled_day" value="'.$day.'"', false)
+                ->assertSee('name="scheduled_time" value="12:00"', false);
+        }
+        foreach (['23 11:00', '24 14:00', '25 20:30', '26 11:00'] as $time) {
+            $this->travelTo(CarbonImmutable::parse('2026-12-'.$time, 'Europe/Warsaw'));
+            $this->assertNull($availability->preorderSlot());
+        }
+    }
+
     public function test_availability_endpoint_respects_scheduled_time_without_mutation(): void
     {
         $this->sync();

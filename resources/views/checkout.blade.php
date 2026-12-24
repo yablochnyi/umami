@@ -125,22 +125,22 @@
                     <h2>{{ $copy['time'] }}</h2>
                     <div class="choice-grid">
                         <label class="choice">
-                            <input type="radio" name="fulfillment_type" value="asap" @checked(old('fulfillment_type', 'asap') === 'asap')>
+                            <input type="radio" name="fulfillment_type" value="asap" @disabled($preorderSlot !== null) @checked(! $preorderSlot && old('fulfillment_type', 'asap') === 'asap')>
                             <span>{{ $copy['asap'] }}</span>
                         </label>
                         <label class="choice">
-                            <input type="radio" name="fulfillment_type" value="scheduled" @checked(old('fulfillment_type') === 'scheduled')>
+                            <input type="radio" name="fulfillment_type" value="scheduled" @checked($preorderSlot || old('fulfillment_type') === 'scheduled')>
                             <span>{{ $copy['scheduled'] }}</span>
                         </label>
                     </div>
                     <div class="two-cols conditional" id="scheduleFields">
                         <label>
                             <span>{{ $copy['day'] }}</span>
-                            <input type="date" name="scheduled_day" value="{{ old('scheduled_day') }}">
+                            <input type="date" name="scheduled_day" value="{{ old('scheduled_day', $preorderSlot?->toDateString()) }}">
                         </label>
                         <label>
                             <span>{{ $copy['time'] }}</span>
-                            <input type="time" name="scheduled_time" value="{{ old('scheduled_time') }}">
+                            <input type="time" name="scheduled_time" value="{{ old('scheduled_time', $preorderSlot?->format('H:i')) }}">
                         </label>
                     </div>
                 </div>
