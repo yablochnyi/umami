@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'closed' => '24 i 25 grudnia nie przyjmujemy zamówień online. Zapraszamy od 26 grudnia.',
     'unavailable' => 'Niedostępne w wybranym terminie',
     'choose' => 'Wybierz sos do każdej pozycji Lunch Bowl.',
     'select' => 'Wybierz opcję',

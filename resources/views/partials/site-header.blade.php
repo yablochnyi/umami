@@ -50,7 +50,9 @@
                         <span>{{ $siteLayout['cart']['copy']['total'] }}</span>
                         <strong id="cartTotal">0 zł</strong>
                     </div>
-                    <button class="pill cart-checkout" type="button" id="cartCheckout">{{ $siteLayout['cart']['copy']['checkout'] }}</button>
+                    @unless($menuAvailability['closed'])
+                        <button class="pill cart-checkout" type="button" id="cartCheckout">{{ $siteLayout['cart']['copy']['checkout'] }}</button>
+                    @endunless
                 </div>
             </div>
         @endif

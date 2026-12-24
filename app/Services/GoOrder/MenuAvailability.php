@@ -8,42 +8,21 @@ use Carbon\CarbonInterface;
 
 class MenuAvailability
 {
-    // Extra preorder windows in Warsaw time. The checkout still validates the actual slot.
-    private const PREORDER_WINDOWS = [
-        '2026-12-24' => ['12:00', '19:30'],
-        '2026-12-25' => ['12:00', '20:30'],
-    ];
-
-    public function preorderSlot(): ?CarbonImmutable
+    public static function orderingClosed(?CarbonInterface $at = null): bool
     {
-        $now = CarbonImmutable::now('Europe/Warsaw');
-        $window = self::PREORDER_WINDOWS[$now->toDateString()] ?? null;
-        if (! $window) {
-            return null;
-        }
+        $date = $at ? CarbonImmutable::instance($at)->timezone('Europe/Warsaw') : CarbonImmutable::now('Europe/Warsaw');
 
-        if ($now->format('H:i') < $window[0]) {
-            return $now->setTimeFromTimeString($window[0]);
-        }
-
-        $tomorrow = $now->addDay();
-        $next = self::PREORDER_WINDOWS[$tomorrow->toDateString()] ?? null;
-
-        return $next && $now->format('H:i') >= $window[1]
-            ? $tomorrow->setTimeFromTimeString($next[0])
-            : null;
+        return in_array($date->toDateString(), ['2026-12-24', '2026-12-25'], true);
     }
 
     public function snapshot(?CarbonImmutable $at = null, ?string $type = null): array
     {
-        // Preview the next slot only while browsing, never for an ASAP checkout.
-        if ($at === null && $type === null) {
-            $at = $this->preorderSlot();
-        }
+        $closed = self::orderingClosed() || ($at && self::orderingClosed($at));
 
         return [
+            'closed' => $closed,
             'items' => MenuItem::with('category')->get()->mapWithKeys(fn ($item) => [$item->id => [
-                'available' => $this->check($item, $at, $type),
+                'available' => ! $closed && $this->check($item, $at, $type),
                 'label' => $this->label($item),
                 'choices' => collect($item->goorder_payload['choices'] ?? [])->map(fn ($group) => [
                     'id' => $group['id'], 'name' => $group['name'],

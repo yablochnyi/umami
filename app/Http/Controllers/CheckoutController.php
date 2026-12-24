@@ -44,7 +44,6 @@ class CheckoutController extends Controller
         }
 
         return view('checkout', [
-            'preorderSlot' => app(MenuAvailability::class)->preorderSlot(),
             'locale' => $locale,
             'copy' => $copy,
             'settings' => $settings,
@@ -67,6 +66,10 @@ class CheckoutController extends Controller
 
         if ($existing = $request->existingOrder()) {
             return redirect($existing->trackingUrl());
+        }
+
+        if (MenuAvailability::orderingClosed()) {
+            return back()->with('checkout_error', __('availability.closed'));
         }
 
         $data = $request->validated();
@@ -94,6 +97,10 @@ class CheckoutController extends Controller
         }
 
         $availabilityAt = $data['fulfillment_type'] === 'scheduled' ? $scheduledAt : CarbonImmutable::now('Europe/Warsaw');
+        if (MenuAvailability::orderingClosed($availabilityAt)) {
+            return back()->with('checkout_error', __('availability.closed'));
+        }
+
         $orderType = $data['delivery_type'] === 'delivery' ? 'DELIVERY' : 'PICK_UP';
         $unavailable = $items->filter(fn ($row) => ! app(MenuAvailability::class)->check($row['menu_item'], $availabilityAt, $orderType));
         if ($unavailable->isNotEmpty()) {

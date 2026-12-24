@@ -96,6 +96,9 @@
         </section>
 
         <section id="menu" class="section">
+            @if($menuAvailability['closed'])
+                <p class="menu-availability-label" role="status">{{ __('availability.closed') }}</p>
+            @endif
             <div class="section-head">
                 <h2>{{ $copy['menuTitle'] }}</h2>
             </div>

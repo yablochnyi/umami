@@ -237,6 +237,7 @@ class GoOrderTest extends TestCase
 
     public function test_full_checkout_creates_one_tracked_order(): void
     {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-26 13:00', 'Europe/Warsaw'));
         $this->fake();
         $fixture = $this->order();
         $menuId = $fixture->items->first()->menu_item_id;

@@ -226,30 +226,40 @@ class GoOrderMenuSyncTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
-    public function test_preorders_preview_only_the_next_service_without_allowing_early_asap(): void
+    public function test_holiday_closure_blocks_new_orders_even_for_future_slots(): void
     {
         $this->sync();
-        $id = MenuItem::firstOrFail()->id;
-        $availability = app(MenuAvailability::class);
-        foreach ([
-            '24 11:30' => '2026-12-24',
-            '24 19:30' => '2026-12-25',
-            '25 10:00' => '2026-12-25',
-        ] as $time => $day) {
+        $item = MenuItem::firstOrFail();
+        $data = $this->checkoutData($item);
+        foreach (['24 00:00', '24 13:00', '25 13:00', '25 23:59'] as $time) {
             $this->travelTo(CarbonImmutable::parse('2026-12-'.$time, 'Europe/Warsaw'));
-            $this->getJson('/api/menu-availability')->assertJsonPath("items.$id.available", true);
-            $this->getJson('/api/menu-availability?type=PICK_UP')->assertJsonPath("items.$id.available", false);
-            $this->get('/koszyk')->assertOk()->assertSee('name="scheduled_day" value="'.$day.'"', false)
-                ->assertSee('name="scheduled_time" value="12:00"', false);
+            $this->getJson('/api/menu-availability')->assertJsonPath("items.$item->id.available", false);
+            $this->getJson('/api/menu-availability?day=2026-12-28&time=13:00&type=DELIVERY')
+                ->assertJsonPath("items.$item->id.available", false);
+            $this->get('/koszyk')->assertOk()->assertSee(__('availability.closed'));
+            if (! str_ends_with($time, '13:00')) {
+                continue;
+            }
+            foreach ([true, false] as $goOrder) {
+                config(['goorder.enabled' => $goOrder]);
+                foreach (['asap', 'scheduled'] as $mode) {
+                    $data['fulfillment_type'] = $mode;
+                    $this->withSession(['checkout_submission_key' => $data['submission_key']])
+                        ->from('/koszyk')->post('/koszyk', $data + ['scheduled_day' => '2026-12-28', 'scheduled_time' => '13:00'])
+                        ->assertRedirect('/koszyk')->assertSessionHas('checkout_error', __('availability.closed'));
+                }
+            }
         }
-        foreach (['23 11:00', '24 14:00', '25 20:30', '26 11:00'] as $time) {
-            $this->travelTo(CarbonImmutable::parse('2026-12-'.$time, 'Europe/Warsaw'));
-            $this->assertNull($availability->preorderSlot());
-        }
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 00:00', 'Europe/Warsaw'));
+        $this->getJson('/api/menu-availability')->assertJsonPath('closed', false);
+        $this->getJson('/api/menu-availability?day=2026-12-28&time=13:00')->assertJsonPath("items.$item->id.available", true);
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNothingSent();
     }
 
     public function test_availability_endpoint_respects_scheduled_time_without_mutation(): void
     {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-09-26 13:00', 'Europe/Warsaw'));
         $this->sync();
         $id = MenuItem::first()->id;
         $this->getJson('/api/menu-availability?day=2026-09-28&time=13:00&locale=en')->assertOk()->assertJsonPath('items.'.$id.'.available', true)->assertHeader('Cache-Control', 'no-store, private');

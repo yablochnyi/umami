@@ -69,8 +69,8 @@
         @if(request()->routeIs('menu.item*')) data-website-item-id="{{ $item->id }}" @endif
     @endif
     @if($showCart ?? true)
-        data-ordering-open="{{ $siteLayout['cart']['isOrderingOpen'] ? '1' : '0' }}"
-        data-ordering-unavailable-message="{{ $siteLayout['cart']['orderingUnavailableMessage'] }}"
+        data-ordering-open="{{ ! $menuAvailability['closed'] && $siteLayout['cart']['isOrderingOpen'] ? '1' : '0' }}"
+        data-ordering-unavailable-message="{{ $menuAvailability['closed'] ? __('availability.closed') : $siteLayout['cart']['orderingUnavailableMessage'] }}"
         data-free-delivery-from="{{ $siteLayout['cart']['freeDeliveryFrom'] }}"
         data-checkout-url="{{ $siteLayout['cart']['checkoutUrl'] }}"
         data-cart-add-label="{{ $siteLayout['cart']['copy']['add'] }}"
